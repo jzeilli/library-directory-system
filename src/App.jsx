@@ -1,12 +1,13 @@
 import { Routes, Route } from 'react-router-dom'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
+import ResetPassword from './pages/ResetPassword'
 import Books from './pages/Books'
 import Authors from './pages/Authors'
 import MyLoans from './pages/MyLoans'
 import AdminLoans from './pages/AdminLoans'
 import Dashboard from './pages/Dashboard'
-import Navbar from './components/Navbar'
+import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
 import AdminRoute from './components/AdminRoute'
 
@@ -15,12 +16,14 @@ function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route
         path="/"
         element={
           <ProtectedRoute>
-            <Navbar />
-            <Books />
+            <Layout>
+              <Books />
+            </Layout>
           </ProtectedRoute>
         }
       />
@@ -28,8 +31,9 @@ function App() {
         path="/dashboard"
         element={
           <AdminRoute>
-            <Navbar />
-            <Dashboard />
+            <Layout>
+              <Dashboard />
+            </Layout>
           </AdminRoute>
         }
       />
@@ -37,8 +41,9 @@ function App() {
         path="/authors"
         element={
           <AdminRoute>
-            <Navbar />
-            <Authors />
+            <Layout>
+              <Authors />
+            </Layout>
           </AdminRoute>
         }
       />
@@ -46,8 +51,9 @@ function App() {
         path="/loans"
         element={
           <AdminRoute>
-            <Navbar />
-            <AdminLoans />
+            <Layout>
+              <AdminLoans />
+            </Layout>
           </AdminRoute>
         }
       />
@@ -55,8 +61,9 @@ function App() {
         path="/my-loans"
         element={
           <ProtectedRoute>
-            <Navbar />
-            <MyLoans />
+            <Layout>
+              <MyLoans />
+            </Layout>
           </ProtectedRoute>
         }
       />
