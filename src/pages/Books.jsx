@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import BookForm from '../components/BookForm'
 
 export default function Books() {
-  const { isAdmin } = useAuth()
+  const { isAdmin, session } = useAuth() // NEW: session added
   const [books, setBooks] = useState([])
   const [categories, setCategories] = useState([])
   const [allAuthors, setAllAuthors] = useState([])
@@ -189,6 +189,50 @@ export default function Books() {
     }
   }
 
+  // NEW: a member asks to borrow a book
+  async function handleRequestLoan(book) {
+    setMessage('')
+    setActionError('')
+
+    const { error } = await supabase.from('loans').insert({
+      user_id: session.user.id,
+      book_id: book.book_id,
+      status: 'requested',
+    })
+
+    if (error) {
+      if (error.message.includes('duplicate')) {
+        setActionError('You already have a requested or active loan for this book.')
+      } else {
+        setActionError(error.message)
+      }
+    } else {
+      setMessage(`Loan requested for "${book.title}". Wait for the librarian to approve it.`)
+    }
+  }
+
+  // NEW: a member reserves a book that has no copies available
+  async function handleReserve(book) {
+    setMessage('')
+    setActionError('')
+
+    const { error } = await supabase.from('reservations').insert({
+      user_id: session.user.id,
+      book_id: book.book_id,
+      status: 'pending',
+    })
+
+    if (error) {
+      if (error.message.includes('duplicate')) {
+        setActionError('You already have a pending reservation for this book.')
+      } else {
+        setActionError(error.message)
+      }
+    } else {
+      setMessage(`"${book.title}" reserved. You can see it under My Loans.`)
+    }
+  }
+
   return (
     <div style={{ padding: '1rem', textAlign: 'left' }}>
       <h1>Book Catalog</h1>
@@ -256,7 +300,7 @@ export default function Books() {
                 <th style={cell}>Authors</th>
                 <th style={cell}>Category</th>
                 <th style={cell}>Available</th>
-                {isAdmin && <th style={cell}>Actions</th>}
+                <th style={cell}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -268,12 +312,20 @@ export default function Books() {
                   <td style={cell}>
                     {b.available_copies} of {b.total_copies}
                   </td>
-                  {isAdmin && (
-                    <td style={cell}>
-                      <button onClick={() => openEditForm(b)}>Edit</button>{' '}
-                      <button onClick={() => handleDelete(b)}>Delete</button>
-                    </td>
-                  )}
+                  <td style={cell}>
+                    {isAdmin ? (
+                      <>
+                        <button onClick={() => openEditForm(b)}>Edit</button>{' '}
+                        <button onClick={() => handleDelete(b)}>Delete</button>
+                      </>
+                    ) : b.available_copies > 0 ? (
+                      <button onClick={() => handleRequestLoan(b)}>
+                        Request loan
+                      </button>
+                    ) : (
+                      <button onClick={() => handleReserve(b)}>Reserve</button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

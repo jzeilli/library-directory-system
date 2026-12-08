@@ -3,6 +3,7 @@ import Login from './pages/Login'
 import Signup from './pages/Signup'
 import Books from './pages/Books'
 import Authors from './pages/Authors'
+import MyLoans from './pages/MyLoans'
 import Navbar from './components/Navbar'
 import ProtectedRoute from './components/ProtectedRoute'
 import AdminRoute from './components/AdminRoute'
@@ -28,6 +29,15 @@ function App() {
             <Navbar />
             <Authors />
           </AdminRoute>
+        }
+      />
+      <Route
+        path="/my-loans"
+        element={
+          <ProtectedRoute>
+            <Navbar />
+            <MyLoans />
+          </ProtectedRoute>
         }
       />
     </Routes>

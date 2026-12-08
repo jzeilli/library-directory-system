@@ -18,6 +18,7 @@ export default function Navbar() {
       <strong>Library Directory</strong>
       <Link to="/">Books</Link>
       {isAdmin && <Link to="/authors">Authors</Link>}
+      {!isAdmin && <Link to="/my-loans">My Loans</Link>}
       <span style={{ marginLeft: 'auto' }}>
         {profile?.full_name || session.user.email} ({profile?.role})
       </span>
