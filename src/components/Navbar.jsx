@@ -16,6 +16,7 @@ export default function Navbar() {
       }}
     >
       <strong>Library Directory</strong>
+      {isAdmin && <Link to="/dashboard">Dashboard</Link>}
       <Link to="/">Books</Link>
       {isAdmin && <Link to="/authors">Authors</Link>}
       {isAdmin && <Link to="/loans">Loans</Link>}
