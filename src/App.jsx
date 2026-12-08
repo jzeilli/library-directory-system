@@ -2,8 +2,10 @@ import { Routes, Route } from 'react-router-dom'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 import Books from './pages/Books'
+import Authors from './pages/Authors'
 import Navbar from './components/Navbar'
 import ProtectedRoute from './components/ProtectedRoute'
+import AdminRoute from './components/AdminRoute'
 
 function App() {
   return (
@@ -17,6 +19,15 @@ function App() {
             <Navbar />
             <Books />
           </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/authors"
+        element={
+          <AdminRoute>
+            <Navbar />
+            <Authors />
+          </AdminRoute>
         }
       />
     </Routes>

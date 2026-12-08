@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 export default function Navbar() {
-  const { session, profile, signOut } = useAuth()
+  const { session, profile, isAdmin, signOut } = useAuth()
 
   return (
     <nav
@@ -17,6 +17,7 @@ export default function Navbar() {
     >
       <strong>Library Directory</strong>
       <Link to="/">Books</Link>
+      {isAdmin && <Link to="/authors">Authors</Link>}
       <span style={{ marginLeft: 'auto' }}>
         {profile?.full_name || session.user.email} ({profile?.role})
       </span>
