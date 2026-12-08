@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useAuth } from '../context/AuthContext'
+import BookForm from '../components/BookForm'
 
 export default function Books() {
+  const { isAdmin } = useAuth()
   const [books, setBooks] = useState([])
   const [categories, setCategories] = useState([])
   const [search, setSearch] = useState('')
@@ -10,7 +13,14 @@ export default function Books() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Load the category list once, for the dropdown
+  const [showForm, setShowForm] = useState(false)
+  const [editingBook, setEditingBook] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  // Load the category list for the dropdown
   useEffect(() => {
     async function loadCategories() {
       const { data } = await supabase.from('book_catalog').select('category')
@@ -20,9 +30,9 @@ export default function Books() {
       setCategories(unique)
     }
     loadCategories()
-  }, [])
+  }, [refreshKey])
 
-  // Reload the books whenever the search or a filter changes
+  // Reload the books when the search, a filter, or the data changes
   useEffect(() => {
     async function loadBooks() {
       setLoading(true)
@@ -51,14 +61,90 @@ export default function Books() {
       setLoading(false)
     }
 
-    // Wait a moment after typing, so we don't ask on every keystroke
     const timer = setTimeout(loadBooks, 300)
     return () => clearTimeout(timer)
-  }, [search, category, availableOnly])
+  }, [search, category, availableOnly, refreshKey])
+
+  function openAddForm() {
+    setEditingBook(null)
+    setShowForm(true)
+    setMessage('')
+    setActionError('')
+  }
+
+  function openEditForm(book) {
+    setEditingBook(book)
+    setShowForm(true)
+    setMessage('')
+    setActionError('')
+  }
+
+  function closeForm() {
+    setShowForm(false)
+    setEditingBook(null)
+  }
+
+  async function handleSave(values) {
+    setSaving(true)
+    setMessage('')
+    setActionError('')
+
+    const result = editingBook
+      ? await supabase.from('books').update(values).eq('id', editingBook.book_id)
+      : await supabase.from('books').insert(values)
+
+    setSaving(false)
+
+    if (result.error) {
+      setActionError(result.error.message)
+    } else {
+      setMessage(editingBook ? 'Book updated.' : 'Book added.')
+      closeForm()
+      setRefreshKey((k) => k + 1)
+    }
+  }
+
+  async function handleDelete(book) {
+    const ok = window.confirm(`Delete "${book.title}"? This cannot be undone.`)
+    if (!ok) return
+
+    setMessage('')
+    setActionError('')
+
+    const { error } = await supabase.from('books').delete().eq('id', book.book_id)
+
+    if (error) {
+      if (error.message.includes('foreign key')) {
+        setActionError(
+          'This book has loan or reservation records, so it cannot be deleted.'
+        )
+      } else {
+        setActionError(error.message)
+      }
+    } else {
+      setMessage('Book deleted.')
+      setRefreshKey((k) => k + 1)
+    }
+  }
 
   return (
     <div style={{ padding: '1rem', textAlign: 'left' }}>
       <h1>Book Catalog</h1>
+
+      {isAdmin && !showForm && <button onClick={openAddForm}>Add book</button>}
+
+      {showForm && (
+        <BookForm
+          key={editingBook ? editingBook.book_id : 'new'}
+          book={editingBook}
+          onSave={handleSave}
+          onCancel={closeForm}
+          saving={saving}
+        />
+      )}
+
+      {message && <p style={{ color: 'green' }}>{message}</p>}
+      {actionError && <p style={{ color: 'red' }}>Error: {actionError}</p>}
 
       <div
         style={{
@@ -66,7 +152,7 @@ export default function Books() {
           gap: '1rem',
           flexWrap: 'wrap',
           alignItems: 'center',
-          marginBottom: '1rem',
+          margin: '1rem 0',
         }}
       >
         <input
@@ -106,6 +192,7 @@ export default function Books() {
                 <th style={cell}>Authors</th>
                 <th style={cell}>Category</th>
                 <th style={cell}>Available</th>
+                {isAdmin && <th style={cell}>Actions</th>}
               </tr>
             </thead>
             <tbody>
@@ -117,6 +204,12 @@ export default function Books() {
                   <td style={cell}>
                     {b.available_copies} of {b.total_copies}
                   </td>
+                  {isAdmin && (
+                    <td style={cell}>
+                      <button onClick={() => openEditForm(b)}>Edit</button>{' '}
+                      <button onClick={() => handleDelete(b)}>Delete</button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
