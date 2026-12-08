@@ -7,6 +7,7 @@ export default function Books() {
   const { isAdmin } = useAuth()
   const [books, setBooks] = useState([])
   const [categories, setCategories] = useState([])
+  const [allAuthors, setAllAuthors] = useState([])
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
   const [availableOnly, setAvailableOnly] = useState(false)
@@ -15,6 +16,7 @@ export default function Books() {
 
   const [showForm, setShowForm] = useState(false)
   const [editingBook, setEditingBook] = useState(null)
+  const [editingAuthorIds, setEditingAuthorIds] = useState([])
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [actionError, setActionError] = useState('')
@@ -31,6 +33,18 @@ export default function Books() {
     }
     loadCategories()
   }, [refreshKey])
+
+  // Load all authors for the form checkboxes
+  useEffect(() => {
+    async function loadAuthors() {
+      const { data } = await supabase
+        .from('authors')
+        .select('id, name')
+        .order('name')
+      setAllAuthors(data || [])
+    }
+    loadAuthors()
+  }, [])
 
   // Reload the books when the search, a filter, or the data changes
   useEffect(() => {
@@ -67,41 +81,89 @@ export default function Books() {
 
   function openAddForm() {
     setEditingBook(null)
+    setEditingAuthorIds([])
     setShowForm(true)
     setMessage('')
     setActionError('')
   }
 
-  function openEditForm(book) {
-    setEditingBook(book)
-    setShowForm(true)
+  async function openEditForm(book) {
     setMessage('')
     setActionError('')
+
+    // Find which authors this book already has
+    const { data, error } = await supabase
+      .from('book_authors')
+      .select('author_id')
+      .eq('book_id', book.book_id)
+
+    if (error) {
+      setActionError(error.message)
+      return
+    }
+
+    setEditingAuthorIds(data.map((row) => row.author_id))
+    setEditingBook(book)
+    setShowForm(true)
   }
 
   function closeForm() {
     setShowForm(false)
     setEditingBook(null)
+    setEditingAuthorIds([])
   }
 
-  async function handleSave(values) {
+  function fail(text) {
+    setSaving(false)
+    setActionError(text)
+  }
+
+  async function handleSave(values, authorIds) {
     setSaving(true)
     setMessage('')
     setActionError('')
 
-    const result = editingBook
-      ? await supabase.from('books').update(values).eq('id', editingBook.book_id)
-      : await supabase.from('books').insert(values)
+    // Step 1: save the book itself
+    let bookId
+    if (editingBook) {
+      const { error } = await supabase
+        .from('books')
+        .update(values)
+        .eq('id', editingBook.book_id)
+      if (error) return fail(error.message)
+      bookId = editingBook.book_id
+    } else {
+      const { data, error } = await supabase
+        .from('books')
+        .insert(values)
+        .select('id')
+        .single()
+      if (error) return fail(error.message)
+      bookId = data.id
+    }
+
+    // Step 2: replace this book's author links with the checked ones
+    const { error: deleteError } = await supabase
+      .from('book_authors')
+      .delete()
+      .eq('book_id', bookId)
+    if (deleteError) return fail(deleteError.message)
+
+    if (authorIds.length > 0) {
+      const links = authorIds.map((authorId) => ({
+        book_id: bookId,
+        author_id: authorId,
+      }))
+      const { error: insertError } = await supabase
+        .from('book_authors')
+        .insert(links)
+      if (insertError) return fail(insertError.message)
+    }
 
     setSaving(false)
-
-    if (result.error) {
-      setActionError(result.error.message)
-    } else {
-      setMessage(editingBook ? 'Book updated.' : 'Book added.')
-      closeForm()
-      setRefreshKey((k) => k + 1)
-    }
+    setMessage(editingBook ? 'Book updated.' : 'Book added.')
+    closeForm()
+    setRefreshKey((k) => k + 1)
   }
 
   async function handleDelete(book) {
@@ -137,6 +199,8 @@ export default function Books() {
         <BookForm
           key={editingBook ? editingBook.book_id : 'new'}
           book={editingBook}
+          authors={allAuthors}
+          initialAuthorIds={editingAuthorIds}
           onSave={handleSave}
           onCancel={closeForm}
           saving={saving}

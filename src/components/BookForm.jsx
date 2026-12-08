@@ -1,11 +1,25 @@
 import { useState } from 'react'
 
-export default function BookForm({ book, onSave, onCancel, saving }) {
+export default function BookForm({
+  book,
+  authors,
+  initialAuthorIds,
+  onSave,
+  onCancel,
+  saving,
+}) {
   const [title, setTitle] = useState(book?.title || '')
   const [isbn, setIsbn] = useState(book?.isbn || '')
   const [category, setCategory] = useState(book?.category || '')
   const [totalCopies, setTotalCopies] = useState(book?.total_copies ?? 1)
+  const [authorIds, setAuthorIds] = useState(initialAuthorIds || [])
   const [formError, setFormError] = useState('')
+
+  function toggleAuthor(id) {
+    setAuthorIds((current) =>
+      current.includes(id) ? current.filter((x) => x !== id) : [...current, id]
+    )
+  }
 
   function handleSubmit(e) {
     e.preventDefault()
@@ -21,12 +35,15 @@ export default function BookForm({ book, onSave, onCancel, saving }) {
     }
 
     setFormError('')
-    onSave({
-      title: title.trim(),
-      isbn: isbn.trim() || null,
-      category: category.trim() || null,
-      total_copies: copies,
-    })
+    onSave(
+      {
+        title: title.trim(),
+        isbn: isbn.trim() || null,
+        category: category.trim() || null,
+        total_copies: copies,
+      },
+      authorIds
+    )
   }
 
   return (
@@ -68,6 +85,22 @@ export default function BookForm({ book, onSave, onCancel, saving }) {
           onChange={(e) => setTotalCopies(e.target.value)}
         />
       </p>
+
+      <fieldset style={{ marginBottom: '1rem' }}>
+        <legend>Authors</legend>
+        {authors.length === 0 && <p>No authors yet.</p>}
+        {authors.map((a) => (
+          <label key={a.id} style={{ display: 'block' }}>
+            <input
+              type="checkbox"
+              checked={authorIds.includes(a.id)}
+              onChange={() => toggleAuthor(a.id)}
+            />{' '}
+            {a.name}
+          </label>
+        ))}
+      </fieldset>
+
       {formError && <p style={{ color: 'red' }}>{formError}</p>}
       <button type="submit" disabled={saving}>
         {saving ? 'Saving...' : 'Save'}
