@@ -1,7 +1,8 @@
 import { Routes, Route } from 'react-router-dom'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
-import Home from './pages/Home'
+import Books from './pages/Books'
+import Navbar from './components/Navbar'
 import ProtectedRoute from './components/ProtectedRoute'
 
 function App() {
@@ -13,7 +14,8 @@ function App() {
         path="/"
         element={
           <ProtectedRoute>
-            <Home />
+            <Navbar />
+            <Books />
           </ProtectedRoute>
         }
       />

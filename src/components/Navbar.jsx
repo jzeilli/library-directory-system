@@ -1,0 +1,26 @@
+import { Link } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+
+export default function Navbar() {
+  const { session, profile, signOut } = useAuth()
+
+  return (
+    <nav
+      style={{
+        display: 'flex',
+        gap: '1rem',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        padding: '1rem',
+        borderBottom: '1px solid #ccc',
+      }}
+    >
+      <strong>Library Directory</strong>
+      <Link to="/">Books</Link>
+      <span style={{ marginLeft: 'auto' }}>
+        {profile?.full_name || session.user.email} ({profile?.role})
+      </span>
+      <button onClick={signOut}>Logout</button>
+    </nav>
+  )
+}
