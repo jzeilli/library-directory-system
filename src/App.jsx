@@ -1,19 +1,23 @@
-import { useAuth } from './context/AuthContext'
+import { Routes, Route } from 'react-router-dom'
+import Login from './pages/Login'
+import Signup from './pages/Signup'
+import Home from './pages/Home'
+import ProtectedRoute from './components/ProtectedRoute'
 
 function App() {
-  const { session, profile, loading } = useAuth()
-
-  if (loading) return <p>Loading...</p>
-
   return (
-    <div style={{ padding: '2rem' }}>
-      <h1>Library Directory System</h1>
-      <p>
-        {session
-          ? `Logged in as ${session.user.email} (${profile?.role})`
-          : 'Not logged in'}
-      </p>
-    </div>
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            <Home />
+          </ProtectedRoute>
+        }
+      />
+    </Routes>
   )
 }
 
