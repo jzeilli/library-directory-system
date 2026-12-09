@@ -1,7 +1,14 @@
-
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown, User, Settings, KeyRound, LogOut } from 'lucide-react'
+import {
+  ChevronDown,
+  User,
+  Settings,
+  KeyRound,
+  LogOut,
+  Moon,
+  Sun,
+} from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import Avatar from './Avatar'
 
@@ -10,6 +17,28 @@ export default function ProfileMenu({ onNavigate }) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const boxRef = useRef(null)
+
+  // Dark mode: remembered in the browser
+  const [dark, setDark] = useState(() => {
+    try {
+      return localStorage.getItem('theme') === 'dark'
+    } catch {
+      return false
+    }
+  })
+
+  useEffect(() => {
+    if (dark) {
+      document.documentElement.setAttribute('data-theme', 'dark')
+    } else {
+      document.documentElement.removeAttribute('data-theme')
+    }
+    try {
+      localStorage.setItem('theme', dark ? 'dark' : 'light')
+    } catch {
+      // ignore
+    }
+  }, [dark])
 
   useEffect(() => {
     function handleClick(e) {
@@ -83,6 +112,11 @@ export default function ProfileMenu({ onNavigate }) {
           <button type="button" className="menu-item" onClick={() => go('/change-password')}>
             <KeyRound size={18} />
             Change Password
+          </button>
+
+          <button type="button" className="menu-item" onClick={() => setDark((d) => !d)}>
+            {dark ? <Sun size={18} /> : <Moon size={18} />}
+            {dark ? 'Light mode' : 'Dark mode'}
           </button>
 
           <button type="button" className="menu-item danger" onClick={handleLogout}>

@@ -5,6 +5,7 @@ import ResetPassword from './pages/ResetPassword'
 import Books from './pages/Books'
 import Authors from './pages/Authors'
 import MyLoans from './pages/MyLoans'
+import SavedBooks from './pages/SavedBooks'
 import AdminLoans from './pages/AdminLoans'
 import Dashboard from './pages/Dashboard'
 import LoginActivity from './pages/LoginActivity'
@@ -61,7 +62,6 @@ function App() {
           </AdminRoute>
         }
       />
-      {/* NEW: admin-only list of who signed in */}
       <Route
         path="/users"
         element={
@@ -78,6 +78,16 @@ function App() {
           <ProtectedRoute>
             <Layout>
               <MyLoans />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/saved-books"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <SavedBooks />
             </Layout>
           </ProtectedRoute>
         }

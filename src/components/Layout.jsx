@@ -6,6 +6,7 @@ import {
   PenLine,
   ClipboardList,
   Users,
+  Heart,
   Menu,
   X,
   Library,
@@ -32,6 +33,7 @@ export default function Layout({ children }) {
     : [
         { to: '/', label: 'Book Collection', icon: BookOpen },
         { to: '/my-loans', label: 'My Loans', icon: ClipboardList },
+        { to: '/saved-books', label: 'Saved Books', icon: Heart },
       ]
 
   // Record each new sign-in once, so the admin can see who uses the system

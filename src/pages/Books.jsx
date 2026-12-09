@@ -1,10 +1,21 @@
 import { useEffect, useState } from 'react'
-import { Search, Plus, Pencil, Trash2, BookOpen, Bookmark } from 'lucide-react'
+import {
+  Search,
+  Plus,
+  Pencil,
+  Trash2,
+  BookOpen,
+  Bookmark,
+  Heart,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import BookForm from '../components/BookForm'
 
 const COVER_BUCKET = 'covers'
+const PAGE_SIZE = 12
 
 export default function Books() {
   const { isAdmin, session } = useAuth()
@@ -16,6 +27,8 @@ export default function Books() {
   const [availableOnly, setAvailableOnly] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [page, setPage] = useState(1)
+  const [savedIds, setSavedIds] = useState(new Set())
 
   const [showForm, setShowForm] = useState(false)
   const [editingBook, setEditingBook] = useState(null)
@@ -34,6 +47,24 @@ export default function Books() {
     }, 4000)
     return () => clearTimeout(timer)
   }, [message, actionError])
+
+  // Go back to page 1 when the search or a filter changes
+  useEffect(() => {
+    setPage(1)
+  }, [search, category, availableOnly])
+
+  // Members: load which books they saved
+  useEffect(() => {
+    if (isAdmin || !session) return
+    async function loadSaved() {
+      const { data } = await supabase
+        .from('wishlist')
+        .select('book_id')
+        .eq('user_id', session.user.id)
+      setSavedIds(new Set((data || []).map((row) => row.book_id)))
+    }
+    loadSaved()
+  }, [isAdmin, session])
 
   // Load the category list for the dropdown
   useEffect(() => {
@@ -311,6 +342,49 @@ export default function Books() {
     }
   }
 
+  // A member saves or un-saves a book (the heart button)
+  async function toggleSave(book) {
+    setMessage('')
+    setActionError('')
+    const isSaved = savedIds.has(book.book_id)
+
+    if (isSaved) {
+      const { error } = await supabase
+        .from('wishlist')
+        .delete()
+        .eq('user_id', session.user.id)
+        .eq('book_id', book.book_id)
+      if (error) {
+        setActionError(error.message)
+        return
+      }
+      setSavedIds((prev) => {
+        const next = new Set(prev)
+        next.delete(book.book_id)
+        return next
+      })
+      setMessage(`Removed "${book.title}" from your saved books.`)
+    } else {
+      const { error } = await supabase.from('wishlist').insert({
+        user_id: session.user.id,
+        book_id: book.book_id,
+      })
+      if (error) {
+        setActionError(error.message)
+        return
+      }
+      setSavedIds((prev) => new Set(prev).add(book.book_id))
+      setMessage(`Saved "${book.title}". Find it under My Loans.`)
+    }
+  }
+
+  const totalPages = Math.max(1, Math.ceil(books.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const visibleBooks = books.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  )
+
   return (
     <div>
       <section className="catalog-hero">
@@ -389,7 +463,7 @@ export default function Books() {
 
       {books.length > 0 && (
         <div className="book-grid">
-          {books.map((b) => (
+          {visibleBooks.map((b) => (
             <article key={b.book_id} className="book-card">
               <div className="book-cover">
                 {b.cover_url ? (
@@ -409,6 +483,26 @@ export default function Books() {
                 >
                   {b.available_copies > 0 ? 'Available' : 'Unavailable'}
                 </span>
+                {!isAdmin && (
+                  <button
+                    type="button"
+                    className={
+                      savedIds.has(b.book_id) ? 'heart-btn saved' : 'heart-btn'
+                    }
+                    onClick={() => toggleSave(b)}
+                    aria-label={
+                      savedIds.has(b.book_id)
+                        ? `Remove ${b.title} from saved books`
+                        : `Save ${b.title}`
+                    }
+                    title={savedIds.has(b.book_id) ? 'Saved' : 'Save for later'}
+                  >
+                    <Heart
+                      size={18}
+                      fill={savedIds.has(b.book_id) ? 'currentColor' : 'none'}
+                    />
+                  </button>
+                )}
               </div>
 
               <div className="book-info">
@@ -444,6 +538,30 @@ export default function Books() {
               </div>
             </article>
           ))}
+        </div>
+      )}
+
+      {books.length > PAGE_SIZE && (
+        <div className="pagination">
+          <button
+            type="button"
+            className="btn-light"
+            disabled={currentPage === 1}
+            onClick={() => setPage(currentPage - 1)}
+          >
+            <ChevronLeft size={16} /> Previous
+          </button>
+          <span className="page-info">
+            Page {currentPage} of {totalPages}
+          </span>
+          <button
+            type="button"
+            className="btn-light"
+            disabled={currentPage === totalPages}
+            onClick={() => setPage(currentPage + 1)}
+          >
+            Next <ChevronRight size={16} />
+          </button>
         </div>
       )}
     </div>

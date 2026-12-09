@@ -2534,3 +2534,212 @@ strong.cap {
     box-shadow: 0 0 0 7px rgba(61, 220, 151, 0);
   }
 }
+
+/* ---------- Heart (saved books) and pagination ---------- */
+.heart-btn {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: none;
+  color: #084e4d;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 10px rgba(3, 30, 32, 0.3);
+  cursor: pointer;
+  transition: transform 0.2s, color 0.2s;
+}
+
+.heart-btn:hover:not(:disabled) {
+  transform: scale(1.12);
+  background: #ffffff;
+  color: #d6336c;
+}
+
+.heart-btn.saved {
+  color: #d6336c;
+}
+
+.saved-heading-icon {
+  vertical-align: -3px;
+  color: #d6336c;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1.75rem;
+}
+
+.pagination button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.pagination button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.page-info {
+  font-weight: 600;
+  color: var(--teal-800);
+}
+
+/* ---------- Dark mode (only applies when switched on) ---------- */
+[data-theme='dark'] {
+  --mint: #12393a;
+  --muted: #9fb8b3;
+  color-scheme: dark;
+}
+
+[data-theme='dark'] body {
+  color: #e6f2ef;
+}
+
+[data-theme='dark'] .main,
+[data-theme='dark'] .content {
+  background: #0b1f20;
+  color: #e6f2ef;
+}
+
+[data-theme='dark'] h1,
+[data-theme='dark'] h2,
+[data-theme='dark'] h3,
+[data-theme='dark'] .page-title,
+[data-theme='dark'] .book-title,
+[data-theme='dark'] .editorial-stat-number,
+[data-theme='dark'] .user-stat strong,
+[data-theme='dark'] .featured-book-info h3 {
+  color: #eaf5f1;
+}
+
+/* White surfaces become dark cards */
+[data-theme='dark'] .book-card,
+[data-theme='dark'] .book-toolbar,
+[data-theme='dark'] .featured-book-card,
+[data-theme='dark'] .table-scroll,
+[data-theme='dark'] .modal,
+[data-theme='dark'] .dropdown,
+[data-theme='dark'] .toggle-chip,
+[data-theme='dark'] .chip-check {
+  background: #102a2b;
+  border-color: rgba(127, 214, 205, 0.18);
+  color: #e6f2ef;
+}
+
+[data-theme='dark'] .editorial-stat-card,
+[data-theme='dark'] .user-stat {
+  background: linear-gradient(145deg, #102a2b, #12393a);
+  border-color: rgba(127, 214, 205, 0.18);
+  color: #e6f2ef;
+}
+
+[data-theme='dark'] .toggle-chip.on {
+  background: #12393a;
+  border-color: var(--turquoise);
+}
+
+[data-theme='dark'] .chip-check.on {
+  background: var(--turquoise);
+  color: #ffffff;
+}
+
+/* Form fields */
+[data-theme='dark'] input,
+[data-theme='dark'] select,
+[data-theme='dark'] textarea {
+  background: #0b1f20;
+  color: #e6f2ef;
+  border-color: rgba(127, 214, 205, 0.3);
+}
+
+[data-theme='dark'] input::placeholder,
+[data-theme='dark'] textarea::placeholder {
+  color: #7f9a95;
+}
+
+/* Tables */
+[data-theme='dark'] .loans-table th {
+  background: #12393a;
+  color: #bfe3dc;
+}
+
+[data-theme='dark'] .loans-table td {
+  border-top-color: rgba(127, 214, 205, 0.15);
+}
+
+[data-theme='dark'] .loan-row.is-new {
+  background: rgba(12, 146, 137, 0.18);
+}
+
+/* Small labels and chips */
+[data-theme='dark'] .category-chip {
+  background: rgba(12, 146, 137, 0.25);
+  color: #9fe3da;
+}
+
+[data-theme='dark'] .book-actions {
+  border-top-color: rgba(127, 214, 205, 0.15);
+}
+
+[data-theme='dark'] .status-pill {
+  background: #12393a;
+  color: #bfe3dc;
+}
+
+[data-theme='dark'] .status-active {
+  background: rgba(31, 169, 113, 0.25);
+  color: #7ff0bb;
+}
+
+[data-theme='dark'] .status-requested,
+[data-theme='dark'] .status-pending {
+  background: rgba(255, 193, 7, 0.2);
+  color: #ffd86b;
+}
+
+[data-theme='dark'] .status-cancelled,
+[data-theme='dark'] .status-rejected {
+  background: rgba(220, 80, 77, 0.25);
+  color: #ff9d9a;
+}
+
+/* Menus, links, empty states */
+[data-theme='dark'] .menu-item {
+  color: #e6f2ef;
+}
+
+[data-theme='dark'] .menu-item:hover {
+  background: #12393a;
+}
+
+[data-theme='dark'] .empty-state,
+[data-theme='dark'] .empty-featured {
+  border-color: rgba(127, 214, 205, 0.3);
+  color: #9fb8b3;
+}
+
+[data-theme='dark'] .text-link,
+[data-theme='dark'] .page-info,
+[data-theme='dark'] .dashboard-footer span {
+  color: #7fd6cd;
+}
+
+[data-theme='dark'] .dashboard-footer {
+  border-top-color: rgba(127, 214, 205, 0.18);
+}
+
+[data-theme='dark'] .btn-light {
+  background: #12393a;
+  color: #e6f2ef;
+}
