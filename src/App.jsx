@@ -7,6 +7,7 @@ import Authors from './pages/Authors'
 import MyLoans from './pages/MyLoans'
 import AdminLoans from './pages/AdminLoans'
 import Dashboard from './pages/Dashboard'
+import LoginActivity from './pages/LoginActivity'
 import Profile from './pages/Profile'
 import AccountSettings from './pages/AccountSettings'
 import ChangePassword from './pages/ChangePassword'
@@ -60,6 +61,17 @@ function App() {
           </AdminRoute>
         }
       />
+      {/* NEW: admin-only list of who signed in */}
+      <Route
+        path="/users"
+        element={
+          <AdminRoute>
+            <Layout>
+              <LoginActivity />
+            </Layout>
+          </AdminRoute>
+        }
+      />
       <Route
         path="/my-loans"
         element={
@@ -70,7 +82,6 @@ function App() {
           </ProtectedRoute>
         }
       />
-      {/* NEW: profile pages, available to every logged-in user */}
       <Route
         path="/profile"
         element={

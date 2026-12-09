@@ -39,7 +39,7 @@ export default function AuthLayout({ children }) {
         </h1>
         <p className="auth-tagline">Discover. Explore. Learn.</p>
         <p className="auth-welcome">
-          Welcome to your community library. Browse the catalog, reserve your next
+          Welcome to my Library Directory. Browse the catalog, reserve your next
           read, and keep track of every loan in one place.
         </p>
         <BookIllustration />

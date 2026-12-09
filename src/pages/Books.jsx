@@ -25,6 +25,16 @@ export default function Books() {
   const [actionError, setActionError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
 
+  // Hide the popup message after 4 seconds
+  useEffect(() => {
+    if (!message && !actionError) return
+    const timer = setTimeout(() => {
+      setMessage('')
+      setActionError('')
+    }, 4000)
+    return () => clearTimeout(timer)
+  }, [message, actionError])
+
   // Load the category list for the dropdown
   useEffect(() => {
     async function loadCategories() {
@@ -303,7 +313,6 @@ export default function Books() {
 
   return (
     <div>
-      {/* NEW: banner header (replaces the old page-header block) */}
       <section className="catalog-hero">
         <div className="catalog-hero-text">
           <span className="eyebrow light">THE READING ROOM / COLLECTION</span>
@@ -337,8 +346,12 @@ export default function Books() {
         </div>
       )}
 
-      {message && <div className="alert alert-success">{message}</div>}
-      {actionError && <div className="alert alert-error">Error: {actionError}</div>}
+      {(message || actionError) && (
+        <div className="toast-wrap">
+          {message && <div className="toast toast-success">{message}</div>}
+          {actionError && <div className="toast toast-error">{actionError}</div>}
+        </div>
+      )}
 
       <div className="book-toolbar">
         <div className="search-box">
@@ -436,4 +449,3 @@ export default function Books() {
     </div>
   )
 }
-
