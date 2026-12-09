@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import {
@@ -5,43 +6,36 @@ import {
   BookOpen,
   PenLine,
   ClipboardList,
-  LogOut,
   Menu,
   X,
   Library,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import ProfileMenu from './ProfileMenu'
 
 export default function Layout({ children }) {
-  const { session, profile, isAdmin, signOut } = useAuth()
+  const { isAdmin } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
 
   const links = isAdmin
     ? [
-        { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-        { to: '/', label: 'Books', icon: BookOpen },
+        { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+        { to: '/', label: 'Book Collection', icon: BookOpen },
         { to: '/authors', label: 'Authors', icon: PenLine },
-        { to: '/loans', label: 'Loans', icon: ClipboardList },
+        { to: '/loans', label: 'Loan Management', icon: ClipboardList },
       ]
     : [
-        { to: '/', label: 'Books', icon: BookOpen },
+        { to: '/', label: 'Book Collection', icon: BookOpen },
         { to: '/my-loans', label: 'My Loans', icon: ClipboardList },
       ]
 
-  const displayName = profile?.full_name || session.user.email
-  const initial = displayName.charAt(0).toUpperCase()
-
   return (
     <div className="app-shell">
-      {/* Top bar, shown only on tablets and phones */}
+
+      {/* MOBILE HEADER */}
       <header className="mobile-bar">
-        <div className="brand">
-          <span className="brand-icon">
-            <Library size={20} />
-          </span>
-          <span>Library Directory</span>
-        </div>
         <button
+          type="button"
           className="icon-btn"
           onClick={() => setMenuOpen((open) => !open)}
           aria-label="Toggle menu"
@@ -50,17 +44,15 @@ export default function Layout({ children }) {
         </button>
       </header>
 
+      {/* SIDEBAR */}
       <aside className={menuOpen ? 'sidebar open' : 'sidebar'}>
-        <div className="brand brand-desktop">
-          <span className="brand-icon">
-            <Library size={20} />
-          </span>
-          <span>Library Directory</span>
-        </div>
+
+        <div className="sidebar-section-label">LIBRARY MENU</div>
 
         <nav className="nav-list">
           {links.map((link) => {
             const Icon = link.icon
+
             return (
               <NavLink
                 key={link.to}
@@ -71,30 +63,45 @@ export default function Layout({ children }) {
                 }
                 onClick={() => setMenuOpen(false)}
               >
-                <Icon size={18} />
+                <Icon size={18} strokeWidth={1.7} />
                 <span>{link.label}</span>
               </NavLink>
             )
           })}
         </nav>
 
-        <div className="user-box">
-          <div className="user-info">
-            <div className="avatar">{initial}</div>
-            <div style={{ minWidth: 0 }}>
-              <div className="user-name">{displayName}</div>
-              <div className="user-role">{profile?.role}</div>
-            </div>
+        <div className="sidebar-bottom">
+          <div className="sidebar-note">
+            <span className="sidebar-note-line" />
+            <p>A place for every story.</p>
           </div>
-          <button className="logout-btn" onClick={signOut}>
-            <LogOut size={16} />
-            Logout
-          </button>
         </div>
       </aside>
 
+      {/* MAIN AREA */}
       <main className="main">
-        <div className="content">{children}</div>
+
+        {/* TOP HEADER */}
+        <header className="main-topbar">
+          <div className="topbar-brand">
+            <Library size={25} strokeWidth={1.6} />
+
+            <div className="brand-copy">
+              <span className="brand-name">THE READING ROOM</span>
+              <span className="brand-subtitle">LIBRARY DIRECTORY</span>
+            </div>
+          </div>
+
+          <ProfileMenu
+            onNavigate={() => setMenuOpen(false)}
+          />
+        </header>
+
+        {/* PAGE CONTENT */}
+        <div className="content">
+          {children}
+        </div>
+
       </main>
     </div>
   )

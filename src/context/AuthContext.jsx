@@ -1,3 +1,4 @@
+
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
@@ -8,40 +9,66 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  // Get this user's row from the profiles table (it holds the role)
   async function loadProfile(userId) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('profiles')
       .select('*')
       .eq('id', userId)
       .single()
+
+    if (error) throw error
+
     setProfile(data)
+    return data
+  }
+
+  async function refreshProfile() {
+    if (!session?.user?.id) return null
+    return await loadProfile(session.user.id)
   }
 
   useEffect(() => {
-    // Check if someone is already logged in when the app opens
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      if (data.session) {
-        loadProfile(data.session.user.id).finally(() => setLoading(false))
-      } else {
-        setLoading(false)
-      }
-    })
+    let mounted = true
 
-    // Keep the app updated when someone logs in or out
+    async function initialize() {
+      try {
+        const { data, error } = await supabase.auth.getSession()
+        if (error) throw error
+
+        if (!mounted) return
+
+        setSession(data.session)
+
+        if (data.session) {
+          await loadProfile(data.session.user.id)
+        }
+      } catch (error) {
+        console.error('Profile loading error:', error)
+      } finally {
+        if (mounted) setLoading(false)
+      }
+    }
+
+    initialize()
+
     const { data: listener } = supabase.auth.onAuthStateChange(
       (_event, newSession) => {
         setSession(newSession)
+
         if (newSession) {
-          setTimeout(() => loadProfile(newSession.user.id), 0)
+          setTimeout(() => {
+            loadProfile(newSession.user.id).catch(console.error)
+          }, 0)
         } else {
           setProfile(null)
         }
       }
     )
 
-    return () => listener.subscription.unsubscribe()
+    return () => {
+      mounted = false
+      listener.subscription.unsubscribe()
+    }
   }, [])
 
   const value = {
@@ -49,6 +76,7 @@ export function AuthProvider({ children }) {
     profile,
     loading,
     isAdmin: profile?.role === 'admin',
+    refreshProfile,
     signIn: (email, password) =>
       supabase.auth.signInWithPassword({ email, password }),
     signUp: (fullName, email, password) =>
@@ -60,7 +88,11 @@ export function AuthProvider({ children }) {
     signOut: () => supabase.auth.signOut(),
   }
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  )
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

@@ -7,6 +7,9 @@ import Authors from './pages/Authors'
 import MyLoans from './pages/MyLoans'
 import AdminLoans from './pages/AdminLoans'
 import Dashboard from './pages/Dashboard'
+import Profile from './pages/Profile'
+import AccountSettings from './pages/AccountSettings'
+import ChangePassword from './pages/ChangePassword'
 import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
 import AdminRoute from './components/AdminRoute'
@@ -63,6 +66,37 @@ function App() {
           <ProtectedRoute>
             <Layout>
               <MyLoans />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      {/* NEW: profile pages, available to every logged-in user */}
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <Profile />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/account-settings"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <AccountSettings />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/change-password"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <ChangePassword />
             </Layout>
           </ProtectedRoute>
         }

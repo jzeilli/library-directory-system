@@ -342,3 +342,53 @@ grant select on public.book_catalog to authenticated;
 -- 9. FIRST ADMIN (run once by hand, after the account signs up)
 -- ---------------------------------------------------------------------
 -- update public.profiles set role = 'admin' where email = 'admin@gmail.com';
+
+-- 14. MORE SCHOOL BOOKS
+do $$
+declare
+  r record;
+  b bigint;
+  a bigint;
+begin
+  for r in
+    select * from (values
+      ('Algebra and Trigonometry', 'Mathematics', 3, 'Mark Dugopolski'),
+      ('Geometry for Dummies', 'Mathematics', 2, 'Mark Ryan'),
+      ('Calculus: Early Transcendentals', 'Mathematics', 3, 'James Stewart'),
+      ('Campbell Biology', 'Science', 3, 'Lisa Urry'),
+      ('Chemistry: The Central Science', 'Science', 3, 'Theodore Brown'),
+      ('Physics for Scientists and Engineers', 'Science', 2, 'Raymond Serway'),
+      ('A Brief History of Time', 'Science', 2, 'Stephen Hawking'),
+      ('Noli Me Tangere', 'Literature', 4, 'Jose Rizal'),
+      ('El Filibusterismo', 'Literature', 4, 'Jose Rizal'),
+      ('To Kill a Mockingbird', 'Literature', 3, 'Harper Lee'),
+      ('The Little Prince', 'Literature', 3, 'Antoine de Saint-Exupery'),
+      ('Philippine History', 'History', 3, 'Teodoro Agoncillo'),
+      ('Sapiens', 'History', 2, 'Yuval Noah Harari'),
+      ('Guns, Germs, and Steel', 'Social Studies', 2, 'Jared Diamond'),
+      ('Principles of Economics', 'Business', 3, 'N. Gregory Mankiw'),
+      ('The Lean Startup', 'Business', 2, 'Eric Ries'),
+      ('The Body: A Guide for Occupants', 'Health', 2, 'Bill Bryson'),
+      ('The Elements of Style', 'English', 3, 'William Strunk Jr.'),
+      ('The Story of Art', 'Art', 2, 'E. H. Gombrich'),
+      ('Discovering Computers', 'Technology', 3, 'Misty Vermaat')
+    ) as t(title, category, copies, author)
+  loop
+    -- skip books that already exist
+    if exists (select 1 from books where title = r.title) then
+      continue;
+    end if;
+
+    insert into books (title, category, total_copies)
+    values (r.title, r.category, r.copies)
+    returning id into b;
+
+    a := null;
+    select id into a from authors where name = r.author limit 1;
+    if a is null then
+      insert into authors (name) values (r.author) returning id into a;
+    end if;
+
+    insert into book_authors (book_id, author_id) values (b, a);
+  end loop;
+end $$;

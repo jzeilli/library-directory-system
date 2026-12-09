@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
+import { Search, Plus, Pencil, Trash2, BookOpen, Bookmark } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import BookForm from '../components/BookForm'
 
+const COVER_BUCKET = 'covers'
+
 export default function Books() {
-  const { isAdmin, session } = useAuth() // NEW: session added
+  const { isAdmin, session } = useAuth()
   const [books, setBooks] = useState([])
   const [categories, setCategories] = useState([])
   const [allAuthors, setAllAuthors] = useState([])
@@ -118,7 +121,18 @@ export default function Books() {
     setActionError(text)
   }
 
-  async function handleSave(values, authorIds) {
+  // Delete older cover files in a book's folder, keeping only one file name
+  async function removeOldCovers(bookId, keepName) {
+    const { data } = await supabase.storage.from(COVER_BUCKET).list(String(bookId))
+    const old = (data || [])
+      .filter((f) => f.name !== keepName)
+      .map((f) => `${bookId}/${f.name}`)
+    if (old.length > 0) {
+      await supabase.storage.from(COVER_BUCKET).remove(old)
+    }
+  }
+
+  async function handleSave(values, authorIds, coverFile, removeCover) {
     setSaving(true)
     setMessage('')
     setActionError('')
@@ -160,10 +174,61 @@ export default function Books() {
       if (insertError) return fail(insertError.message)
     }
 
+    // Step 3: the cover picture (the book itself is already saved by now)
+    let coverProblem = ''
+    if (coverFile) {
+      const ext =
+        coverFile.type === 'image/png'
+          ? 'png'
+          : coverFile.type === 'image/webp'
+            ? 'webp'
+            : 'jpg'
+      const fileName = `cover-${Date.now()}.${ext}`
+      const path = `${bookId}/${fileName}`
+
+      const { error: uploadError } = await supabase.storage
+        .from(COVER_BUCKET)
+        .upload(path, coverFile, { contentType: coverFile.type })
+
+      if (uploadError) {
+        coverProblem = uploadError.message
+      } else {
+        const url = supabase.storage.from(COVER_BUCKET).getPublicUrl(path).data
+          .publicUrl
+        const { error: urlError } = await supabase
+          .from('books')
+          .update({ cover_url: url })
+          .eq('id', bookId)
+        if (urlError) {
+          coverProblem = urlError.message
+        } else {
+          await removeOldCovers(bookId, fileName)
+        }
+      }
+    } else if (removeCover) {
+      const { error: urlError } = await supabase
+        .from('books')
+        .update({ cover_url: null })
+        .eq('id', bookId)
+      if (urlError) {
+        coverProblem = urlError.message
+      } else {
+        await removeOldCovers(bookId, null)
+      }
+    }
+
     setSaving(false)
-    setMessage(editingBook ? 'Book updated.' : 'Book added.')
     closeForm()
     setRefreshKey((k) => k + 1)
+
+    if (coverProblem) {
+      setMessage(editingBook ? 'Book updated.' : 'Book added.')
+      setActionError(
+        `The book was saved, but the cover picture could not be saved: ${coverProblem}`
+      )
+    } else {
+      setMessage(editingBook ? 'Book updated.' : 'Book added.')
+    }
   }
 
   async function handleDelete(book) {
@@ -184,12 +249,13 @@ export default function Books() {
         setActionError(error.message)
       }
     } else {
+      await removeOldCovers(book.book_id, null)
       setMessage('Book deleted.')
       setRefreshKey((k) => k + 1)
     }
   }
 
-  // NEW: a member asks to borrow a book
+  // A member asks to borrow a book
   async function handleRequestLoan(book) {
     setMessage('')
     setActionError('')
@@ -207,11 +273,13 @@ export default function Books() {
         setActionError(error.message)
       }
     } else {
-      setMessage(`Loan requested for "${book.title}". Wait for the librarian to approve it.`)
+      setMessage(
+        `Loan requested for "${book.title}". Wait for the librarian to approve it.`
+      )
     }
   }
 
-  // NEW: a member reserves a book that has no copies available
+  // A member reserves a book that has no copies available
   async function handleReserve(book) {
     setMessage('')
     setActionError('')
@@ -234,41 +302,54 @@ export default function Books() {
   }
 
   return (
-    <div style={{ padding: '1rem', textAlign: 'left' }}>
-      <h1>Book Catalog</h1>
-
-      {isAdmin && !showForm && <button onClick={openAddForm}>Add book</button>}
+    <div>
+      {/* NEW: banner header (replaces the old page-header block) */}
+      <section className="catalog-hero">
+        <div className="catalog-hero-text">
+          <span className="eyebrow light">THE READING ROOM / COLLECTION</span>
+          <h1>Book Collection</h1>
+          <p>Browse, search, and borrow from our shelves.</p>
+          {!loading && !error && (
+            <span className="count-pill">
+              <BookOpen size={14} />
+              {books.length} {books.length === 1 ? 'book' : 'books'} found
+            </span>
+          )}
+        </div>
+        {isAdmin && (
+          <button className="hero-add" onClick={openAddForm}>
+            <Plus size={16} /> Add book
+          </button>
+        )}
+      </section>
 
       {showForm && (
-        <BookForm
-          key={editingBook ? editingBook.book_id : 'new'}
-          book={editingBook}
-          authors={allAuthors}
-          initialAuthorIds={editingAuthorIds}
-          onSave={handleSave}
-          onCancel={closeForm}
-          saving={saving}
-        />
+        <div className="modal-backdrop">
+          <BookForm
+            key={editingBook ? editingBook.book_id : 'new'}
+            book={editingBook}
+            authors={allAuthors}
+            initialAuthorIds={editingAuthorIds}
+            onSave={handleSave}
+            onCancel={closeForm}
+            saving={saving}
+          />
+        </div>
       )}
 
-      {message && <p style={{ color: 'green' }}>{message}</p>}
-      {actionError && <p style={{ color: 'red' }}>Error: {actionError}</p>}
+      {message && <div className="alert alert-success">{message}</div>}
+      {actionError && <div className="alert alert-error">Error: {actionError}</div>}
 
-      <div
-        style={{
-          display: 'flex',
-          gap: '1rem',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          margin: '1rem 0',
-        }}
-      >
-        <input
-          type="text"
-          placeholder="Search title or author"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+      <div className="book-toolbar">
+        <div className="search-box">
+          <Search size={18} />
+          <input
+            type="text"
+            placeholder="Search title or author"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
         <select value={category} onChange={(e) => setCategory(e.target.value)}>
           <option value="">All categories</option>
           {categories.map((c) => (
@@ -277,63 +358,82 @@ export default function Books() {
             </option>
           ))}
         </select>
-        <label>
+        <label className={availableOnly ? 'toggle-chip on' : 'toggle-chip'}>
           <input
             type="checkbox"
             checked={availableOnly}
             onChange={(e) => setAvailableOnly(e.target.checked)}
-          />{' '}
+          />
           Available only
         </label>
       </div>
 
-      {error && <p style={{ color: 'red' }}>Error: {error}</p>}
+      {error && <div className="alert alert-error">Error: {error}</div>}
       {loading && <p>Loading books...</p>}
-      {!loading && !error && books.length === 0 && <p>No books found.</p>}
+      {!loading && !error && books.length === 0 && (
+        <div className="empty-state">No books found.</div>
+      )}
 
       {books.length > 0 && (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-            <thead>
-              <tr>
-                <th style={cell}>Title</th>
-                <th style={cell}>Authors</th>
-                <th style={cell}>Category</th>
-                <th style={cell}>Available</th>
-                <th style={cell}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {books.map((b) => (
-                <tr key={b.book_id}>
-                  <td style={cell}>{b.title}</td>
-                  <td style={cell}>{b.authors}</td>
-                  <td style={cell}>{b.category}</td>
-                  <td style={cell}>
-                    {b.available_copies} of {b.total_copies}
-                  </td>
-                  <td style={cell}>
-                    {isAdmin ? (
-                      <>
-                        <button onClick={() => openEditForm(b)}>Edit</button>{' '}
-                        <button onClick={() => handleDelete(b)}>Delete</button>
-                      </>
-                    ) : b.available_copies > 0 ? (
-                      <button onClick={() => handleRequestLoan(b)}>
-                        Request loan
-                      </button>
-                    ) : (
-                      <button onClick={() => handleReserve(b)}>Reserve</button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="book-grid">
+          {books.map((b) => (
+            <article key={b.book_id} className="book-card">
+              <div className="book-cover">
+                {b.cover_url ? (
+                  <img src={b.cover_url} alt={`Cover of ${b.title}`} loading="lazy" />
+                ) : (
+                  <div className="cover-placeholder">
+                    <BookOpen size={40} />
+                    <span>{b.title}</span>
+                  </div>
+                )}
+                <span
+                  className={
+                    b.available_copies > 0
+                      ? 'availability-badge'
+                      : 'availability-badge out'
+                  }
+                >
+                  {b.available_copies > 0 ? 'Available' : 'Unavailable'}
+                </span>
+              </div>
+
+              <div className="book-info">
+                <h3 className="book-title" title={b.title}>
+                  {b.title}
+                </h3>
+                <p className="book-authors">{b.authors || 'No author listed'}</p>
+                {b.category && <span className="category-chip">{b.category}</span>}
+                <p className="book-copies">
+                  {b.available_copies} of {b.total_copies} copies available
+                </p>
+              </div>
+
+              <div className="book-actions">
+                {isAdmin ? (
+                  <>
+                    <button className="btn-light" onClick={() => openEditForm(b)}>
+                      <Pencil size={15} /> Edit
+                    </button>
+                    <button className="btn-danger-light" onClick={() => handleDelete(b)}>
+                      <Trash2 size={15} /> Delete
+                    </button>
+                  </>
+                ) : b.available_copies > 0 ? (
+                  <button onClick={() => handleRequestLoan(b)}>
+                    <BookOpen size={15} /> Request loan
+                  </button>
+                ) : (
+                  <button onClick={() => handleReserve(b)}>
+                    <Bookmark size={15} /> Reserve
+                  </button>
+                )}
+              </div>
+            </article>
+          ))}
         </div>
       )}
     </div>
   )
 }
 
-const cell = { border: '1px solid #ccc', padding: '0.5rem', textAlign: 'left' }
