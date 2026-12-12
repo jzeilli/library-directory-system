@@ -2,7 +2,7 @@
 
 A full-stack web application for a community library. Members browse, search, request, reserve, and save books. Library staff (administrators) manage the catalog, loans, reservations, and users. Built with **React + Vite**, **Supabase** (PostgreSQL, Auth, Row Level Security, Storage, Realtime), and deployed on **Vercel**.
 
-**Live site:** https://[your-app].vercel.app  
+**Live site:** https://library-directory-system.vercel.app/login 
 **Repository:** https://github.com/jzeilli/library-directory-system
 
 > Unified individual final project for Web Development and Database Management.
@@ -103,7 +103,7 @@ The full script is in [`supabase/schema.sql`](supabase/schema.sql).
 | Role | Email |
 |---|---|
 | Admin | admin@gmail.com |
-| Member | member-demo@example.com |
+| Member | jzeilli06@example.com |
 
 (The passwords are given to the instructor in the documentation, Appendix C.)
 
@@ -121,9 +121,6 @@ supabase/
   schema.sql  Complete database script
 ```
 
-## Screenshots
-
-_Add screenshots here: Login, Book Collection, Dashboard, Loan Management, Profile, and a phone view._
 
 ## Credits
 
