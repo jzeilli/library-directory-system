@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Check, X, RotateCcw } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 // Turn a date into text like 2026-12-08 using the local calendar day
@@ -133,11 +134,17 @@ export default function AdminLoans() {
   }
 
   return (
-    <div style={{ padding: '1rem', textAlign: 'left' }}>
-      <h1>Loans</h1>
+    <div className="loans-page">
+      <div className="page-header">
+        <div>
+          <span className="eyebrow">THE READING ROOM / CIRCULATION</span>
+          <h1 className="page-title">Loans</h1>
+          <p className="page-subtitle">Review requests, approve loans, and record returns.</p>
+        </div>
+      </div>
 
-      <p>
-        Show:{' '}
+      <div className="book-toolbar">
+        <span className="table-toolbar-label">Show:</span>
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
           <option value="requested">Requested (needs approval)</option>
           <option value="active">Active</option>
@@ -146,53 +153,81 @@ export default function AdminLoans() {
           <option value="rejected">Rejected</option>
           <option value="">All loans</option>
         </select>
-      </p>
+      </div>
 
-      {message && <p style={{ color: 'green' }}>{message}</p>}
-      {error && <p style={{ color: 'red' }}>Error: {error}</p>}
+      {message && <div className="alert alert-success">{message}</div>}
+      {error && <div className="alert alert-error">Error: {error}</div>}
       {loading && <p>Loading loans...</p>}
-      {!loading && !error && loans.length === 0 && <p>No loans found.</p>}
+      {!loading && !error && loans.length === 0 && (
+        <div className="empty-state">No loans found.</div>
+      )}
 
       {loans.length > 0 && (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+        <div className="table-scroll">
+          <table className="loans-table">
             <thead>
               <tr>
-                <th style={cell}>Member</th>
-                <th style={cell}>Book</th>
-                <th style={cell}>Status</th>
-                <th style={cell}>Requested</th>
-                <th style={cell}>Due date</th>
-                <th style={cell}>Actions</th>
+                <th>Member</th>
+                <th>Book</th>
+                <th>Status</th>
+                <th>Requested</th>
+                <th>Due date</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {loans.map((l) => (
-                <tr key={l.id}>
-                  <td style={cell}>{l.profiles?.full_name}</td>
-                  <td style={cell}>{l.books?.title}</td>
-                  <td style={cell}>{statusText(l)}</td>
-                  <td style={cell}>{l.requested_at.slice(0, 10)}</td>
-                  <td style={cell}>{l.due_date || '-'}</td>
-                  <td style={cell}>
-                    {l.status === 'requested' && (
-                      <>
-                        <button onClick={() => approve(l)} disabled={busyId === l.id}>
-                          Approve
-                        </button>{' '}
-                        <button onClick={() => reject(l)} disabled={busyId === l.id}>
-                          Reject
-                        </button>
-                      </>
-                    )}
-                    {l.status === 'active' && (
-                      <button onClick={() => markReturned(l)} disabled={busyId === l.id}>
-                        Mark returned
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
+              {loans.map((l) => {
+                const isOverdue =
+                  l.status === 'active' && l.due_date && l.due_date < today
+                const pillClass = isOverdue
+                  ? 'status-pill status-overdue'
+                  : `status-pill status-${l.status}`
+
+                return (
+                  <tr key={l.id} className="loan-row">
+                    <td>{l.profiles?.full_name}</td>
+                    <td>{l.books?.title}</td>
+                    <td>
+                      <span className={pillClass}>{statusText(l)}</span>
+                    </td>
+                    <td>{l.requested_at.slice(0, 10)}</td>
+                    <td>{l.due_date || '-'}</td>
+                    <td>
+                      <div className="table-actions">
+                        {l.status === 'requested' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => approve(l)}
+                              disabled={busyId === l.id}
+                            >
+                              <Check size={14} /> Approve
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-danger-light"
+                              onClick={() => reject(l)}
+                              disabled={busyId === l.id}
+                            >
+                              <X size={14} /> Reject
+                            </button>
+                          </>
+                        )}
+                        {l.status === 'active' && (
+                          <button
+                            type="button"
+                            className="btn-light"
+                            onClick={() => markReturned(l)}
+                            disabled={busyId === l.id}
+                          >
+                            <RotateCcw size={14} /> Mark returned
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
@@ -200,5 +235,3 @@ export default function AdminLoans() {
     </div>
   )
 }
-
-const cell = { border: '1px solid #ccc', padding: '0.5rem', textAlign: 'left' }

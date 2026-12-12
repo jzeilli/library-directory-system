@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Plus, Save, X, Pencil, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 export default function Authors() {
@@ -98,13 +99,16 @@ export default function Authors() {
   }
 
   return (
-    <div style={{ padding: '1rem', textAlign: 'left' }}>
-      <h1>Authors</h1>
+    <div className="loans-page">
+      <div className="page-header">
+        <div>
+          <span className="eyebrow">THE READING ROOM / CATALOG</span>
+          <h1 className="page-title">Authors</h1>
+          <p className="page-subtitle">Add, rename, or remove authors linked to your books.</p>
+        </div>
+      </div>
 
-      <form
-        onSubmit={handleSubmit}
-        style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1rem' }}
-      >
+      <form onSubmit={handleSubmit} className="inline-form">
         <input
           type="text"
           placeholder="Author name"
@@ -112,37 +116,55 @@ export default function Authors() {
           onChange={(e) => setName(e.target.value)}
         />
         <button type="submit" disabled={saving}>
+          {editingId ? <Save size={15} /> : <Plus size={15} />}
           {saving ? 'Saving...' : editingId ? 'Save changes' : 'Add author'}
         </button>
         {editingId && (
-          <button type="button" onClick={cancelEdit} disabled={saving}>
-            Cancel
+          <button
+            type="button"
+            className="btn-light"
+            onClick={cancelEdit}
+            disabled={saving}
+          >
+            <X size={15} /> Cancel
           </button>
         )}
       </form>
 
-      {message && <p style={{ color: 'green' }}>{message}</p>}
-      {actionError && <p style={{ color: 'red' }}>Error: {actionError}</p>}
-      {error && <p style={{ color: 'red' }}>Error: {error}</p>}
+      {message && <div className="alert alert-success">{message}</div>}
+      {actionError && <div className="alert alert-error">Error: {actionError}</div>}
+      {error && <div className="alert alert-error">Error: {error}</div>}
       {loading && <p>Loading authors...</p>}
-      {!loading && !error && authors.length === 0 && <p>No authors yet.</p>}
+      {!loading && !error && authors.length === 0 && (
+        <div className="empty-state">No authors yet.</div>
+      )}
 
       {authors.length > 0 && (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+        <div className="table-scroll">
+          <table className="loans-table">
             <thead>
               <tr>
-                <th style={cell}>Name</th>
-                <th style={cell}>Actions</th>
+                <th>Name</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {authors.map((a) => (
-                <tr key={a.id}>
-                  <td style={cell}>{a.name}</td>
-                  <td style={cell}>
-                    <button onClick={() => startEdit(a)}>Edit</button>{' '}
-                    <button onClick={() => handleDelete(a)}>Delete</button>
+                <tr key={a.id} className="loan-row">
+                  <td>{a.name}</td>
+                  <td>
+                    <div className="table-actions">
+                      <button type="button" className="btn-light" onClick={() => startEdit(a)}>
+                        <Pencil size={14} /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-danger-light"
+                        onClick={() => handleDelete(a)}
+                      >
+                        <Trash2 size={14} /> Delete
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -153,5 +175,3 @@ export default function Authors() {
     </div>
   )
 }
-
-const cell = { border: '1px solid #ccc', padding: '0.5rem', textAlign: 'left' }
